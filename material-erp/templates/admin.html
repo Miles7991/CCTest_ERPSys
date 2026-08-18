@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}数据库浏览{% endblock %}
+{% block content %}
+<div class="page-head"><h1>🗄️ 数据库浏览</h1></div>
+
+<div class="card">
+  <h2>数据表</h2>
+  <table>
+    <thead><tr><th>表名</th><th>记录数</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for t in tables %}
+      <tr>
+        <td><code>{{ t['name'] }}</code></td>
+        <td class="num">{{ t['count'] }}</td>
+        <td><a class="btn sm" href="{{ url_for('admin_table', table_name=t['name']) }}">查看数据</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="3" class="empty">无数据表。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>只读 SQL 查询</h2>
+  <form method="post" action="{{ url_for('admin_query') }}">
+    <textarea name="sql" rows="4" class="sqlbox" placeholder="SELECT * FROM materials LIMIT 20;">{{ query_result.sql if query_result else '' }}</textarea>
+    <div class="form-actions"><button class="btn primary" type="submit">执行查询</button></div>
+  </form>
+  <p class="muted" style="margin:0">仅支持 SELECT / PRAGMA / WITH / EXPLAIN 只读语句，最多返回 200 行。</p>
+</div>
+
+{% if query_result %}
+<div class="card">
+  <h2>查询结果{% if query_result.truncated %}（已截断至前 200 行）{% endif %}</h2>
+  <table>
+    <thead><tr>{% for c in query_result.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in query_result.rows %}
+      <tr>{% for v in row %}<td class="{{ 'null' if v is none }}">{{ v|cell }}</td>{% endfor %}</tr>
+    {% else %}
+      <tr><td colspan="{{ query_result.columns|length }}" class="empty">查询无结果。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

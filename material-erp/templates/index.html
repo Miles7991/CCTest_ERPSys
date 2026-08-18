@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}首页看板{% endblock %}
+{% block content %}
+<div class="page-head"><h1>🏠 首页看板</h1></div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num">{{ material_count }}</div><div class="stat-label">物料种类</div></div>
+  <div class="stat"><div class="stat-num">{{ supplier_count }}</div><div class="stat-label">供应商</div></div>
+  <div class="stat"><div class="stat-num {{ 'danger' if low_count }}">{{ low_count }}</div><div class="stat-label">库存预警</div></div>
+  <div class="stat"><div class="stat-num">{{ in_total|num }}</div><div class="stat-label">累计入库数量</div></div>
+  <div class="stat"><div class="stat-num">{{ out_total|num }}</div><div class="stat-label">累计出库数量</div></div>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <h2>⚠️ 库存预警</h2>
+    <table>
+      <thead><tr><th>物料</th><th>当前库存</th><th>安全库存</th></tr></thead>
+      <tbody>
+      {% for m in low_stock %}
+        <tr>
+          <td>{{ m['name'] }}<div class="sub">{{ m['code'] }}</div></td>
+          <td class="num danger-text">{{ m['stock']|num }} {{ m['unit'] }}</td>
+          <td class="num">{{ m['safety_stock']|num }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="empty">暂无库存预警，一切正常 🎉</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>🕒 最近流水</h2>
+    <table>
+      <thead><tr><th>时间</th><th>类型</th><th>物料</th><th>数量</th></tr></thead>
+      <tbody>
+      {% for t in recent %}
+        <tr>
+          <td class="nowrap muted">{{ t['created_at'] }}</td>
+          <td>{% if t['type'] == 'in' %}<span class="badge in">入库</span>{% else %}<span class="badge out">出库</span>{% endif %}</td>
+          <td>{{ t['material_name'] }}</td>
+          <td class="num">{{ t['quantity']|num }} {{ t['unit'] }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty">暂无流水记录。</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

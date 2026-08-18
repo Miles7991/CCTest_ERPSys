@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% set editing = item and item.get('id') %}
+{% block title %}{{ '编辑物料' if editing else '新增物料' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ '编辑物料' if editing else '新增物料' }}</h1>
+  <a class="btn ghost" href="{{ url_for('materials') }}">返回列表</a>
+</div>
+
+<form class="card form" method="post">
+  <div class="grid-2">
+    <label>物料编号
+      <input name="code" value="{{ item.get('code', '') }}" placeholder="如 M-001（可留空）">
+    </label>
+    <label>物料名称 <span class="req">*</span>
+      <input name="name" value="{{ item.get('name', '') }}" required>
+    </label>
+    <label>分类
+      <input name="category" value="{{ item.get('category', '') }}" placeholder="如 原材料 / 成品 / 包装">
+    </label>
+    <label>规格型号
+      <input name="spec" value="{{ item.get('spec', '') }}">
+    </label>
+    <label>单位
+      <input name="unit" value="{{ item.get('unit', '件') }}">
+    </label>
+    <label>安全库存（低于此值触发预警）
+      <input type="number" step="any" name="safety_stock" value="{{ item.get('safety_stock', 0) }}">
+    </label>
+  </div>
+  <label>备注
+    <textarea name="remark" rows="2">{{ item.get('remark', '') }}</textarea>
+  </label>
+  <div class="form-actions">
+    <button class="btn primary" type="submit">保存</button>
+    <a class="btn ghost" href="{{ url_for('materials') }}">取消</a>
+  </div>
+</form>
+{% endblock %}

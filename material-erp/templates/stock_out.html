@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}领料出库{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>⬆️ 领料出库</h1>
+  <a class="btn ghost" href="{{ url_for('transactions') }}">查看流水</a>
+</div>
+
+<form class="card form" method="post">
+  <div class="grid-2">
+    <label>物料 <span class="req">*</span>
+      <select name="material_id" required>
+        <option value="">请选择物料</option>
+        {% for m in materials %}
+          <option value="{{ m['id'] }}">{{ m['name'] }}{% if m['code'] %}（{{ m['code'] }}）{% endif %}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>数量 <span class="req">*</span>
+      <input type="number" step="any" min="0.0001" name="quantity" required>
+    </label>
+    <label>领用人
+      <input name="handler">
+    </label>
+  </div>
+  <label>用途 / 备注
+    <textarea name="remark" rows="2"></textarea>
+  </label>
+  <div class="form-actions">
+    <button class="btn primary" type="submit">确认出库</button>
+  </div>
+</form>
+{% endblock %}

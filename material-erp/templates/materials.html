@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}物料档案{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>📦 物料档案</h1>
+  <a class="btn primary" href="{{ url_for('material_add') }}">+ 新增物料</a>
+</div>
+
+<form class="search" method="get">
+  <input name="q" value="{{ q }}" placeholder="搜索名称 / 编号 / 分类">
+  <button class="btn" type="submit">搜索</button>
+  {% if q %}<a class="btn ghost" href="{{ url_for('materials') }}">清除</a>{% endif %}
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>编号</th><th>名称</th><th>分类</th><th>规格</th><th>单位</th>
+        <th>当前库存</th><th>安全库存</th><th>状态</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for m in rows %}
+      <tr>
+        <td>{{ m['code'] or '—' }}</td>
+        <td>{{ m['name'] }}</td>
+        <td>{{ m['category'] or '—' }}</td>
+        <td>{{ m['spec'] or '—' }}</td>
+        <td>{{ m['unit'] }}</td>
+        <td class="num">{{ m['stock']|num }}</td>
+        <td class="num">{{ m['safety_stock']|num }}</td>
+        <td>
+          {% if m['stock'] <= m['safety_stock'] %}
+            <span class="badge warn">低库存</span>
+          {% else %}
+            <span class="badge ok">正常</span>
+          {% endif %}
+        </td>
+        <td class="actions">
+          <a class="btn sm" href="{{ url_for('material_edit', mid=m['id']) }}">编辑</a>
+          <form class="inline" method="post" action="{{ url_for('material_delete', mid=m['id']) }}"
+                onsubmit="return confirm('确认删除该物料？');">
+            <button class="btn sm danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="empty">暂无物料，点击右上角「新增物料」开始。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

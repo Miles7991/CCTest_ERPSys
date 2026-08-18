@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set editing = item and item.get('id') %}
+{% block title %}{{ '编辑供应商' if editing else '新增供应商' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ '编辑供应商' if editing else '新增供应商' }}</h1>
+  <a class="btn ghost" href="{{ url_for('suppliers') }}">返回列表</a>
+</div>
+
+<form class="card form" method="post">
+  <div class="grid-2">
+    <label>供应商名称 <span class="req">*</span>
+      <input name="name" value="{{ item.get('name', '') }}" required>
+    </label>
+    <label>联系人
+      <input name="contact" value="{{ item.get('contact', '') }}">
+    </label>
+    <label>电话
+      <input name="phone" value="{{ item.get('phone', '') }}">
+    </label>
+    <label>地址
+      <input name="address" value="{{ item.get('address', '') }}">
+    </label>
+  </div>
+  <label>备注
+    <textarea name="remark" rows="2">{{ item.get('remark', '') }}</textarea>
+  </label>
+  <div class="form-actions">
+    <button class="btn primary" type="submit">保存</button>
+    <a class="btn ghost" href="{{ url_for('suppliers') }}">取消</a>
+  </div>
+</form>
+{% endblock %}

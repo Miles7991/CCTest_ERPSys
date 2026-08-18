@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}出入库流水{% endblock %}
+{% block content %}
+<div class="page-head"><h1>📋 出入库流水</h1></div>
+
+<form class="search" method="get">
+  <select name="type">
+    <option value="">全部类型</option>
+    <option value="in" {{ 'selected' if ttype == 'in' }}>入库</option>
+    <option value="out" {{ 'selected' if ttype == 'out' }}>出库</option>
+  </select>
+  <select name="material_id">
+    <option value="">全部物料</option>
+    {% for m in materials %}
+      <option value="{{ m['id'] }}" {{ 'selected' if material_id == m['id'] }}>{{ m['name'] }}{% if m['code'] %}（{{ m['code'] }}）{% endif %}</option>
+    {% endfor %}
+  </select>
+  <input name="q" value="{{ q }}" placeholder="搜索名称 / 经办人 / 备注">
+  <button class="btn" type="submit">筛选</button>
+  <a class="btn ghost" href="{{ url_for('transactions') }}">重置</a>
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>时间</th><th>类型</th><th>物料</th><th>数量</th><th>单位</th>
+        <th>单价</th><th>供应商</th><th>经办人</th><th>备注</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for t in rows %}
+      <tr>
+        <td class="nowrap muted">{{ t['created_at'] }}</td>
+        <td>{% if t['type'] == 'in' %}<span class="badge in">入库</span>{% else %}<span class="badge out">出库</span>{% endif %}</td>
+        <td>{{ t['material_name'] }}<div class="sub">{{ t['material_code'] }}</div></td>
+        <td class="num">{{ t['quantity']|num }}</td>
+        <td>{{ t['unit'] }}</td>
+        <td class="num">{{ (t['unit_price']|num) if t['type'] == 'in' else '—' }}</td>
+        <td>{{ t['supplier_name'] or '—' }}</td>
+        <td>{{ t['handler'] or '—' }}</td>
+        <td class="muted">{{ t['remark'] or '—' }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="empty">暂无流水记录。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

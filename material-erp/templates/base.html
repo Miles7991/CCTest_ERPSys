@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}物料管理 ERP{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">📦 物料管理</div>
+    <nav>
+      <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}">🏠 首页看板</a>
+      <a href="{{ url_for('materials') }}" class="{{ 'active' if request.endpoint in ('materials', 'material_add', 'material_edit') }}">📦 物料档案</a>
+      <a href="{{ url_for('suppliers') }}" class="{{ 'active' if request.endpoint in ('suppliers', 'supplier_add', 'supplier_edit') }}">🏢 供应商</a>
+      <a href="{{ url_for('stock_in') }}" class="{{ 'active' if request.endpoint == 'stock_in' }}">⬇️ 入库</a>
+      <a href="{{ url_for('stock_out') }}" class="{{ 'active' if request.endpoint == 'stock_out' }}">⬆️ 出库</a>
+      <a href="{{ url_for('transactions') }}" class="{{ 'active' if request.endpoint == 'transactions' }}">📋 出入库流水</a>
+      <a href="{{ url_for('admin') }}" class="{{ 'active' if request.endpoint in ('admin', 'admin_table') }}">🗄️ 数据库浏览</a>
+    </nav>
+  </aside>
+  <main class="content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}供应商{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>🏢 供应商</h1>
+  <a class="btn primary" href="{{ url_for('supplier_add') }}">+ 新增供应商</a>
+</div>
+
+<form class="search" method="get">
+  <input name="q" value="{{ q }}" placeholder="搜索名称 / 联系人 / 电话">
+  <button class="btn" type="submit">搜索</button>
+  {% if q %}<a class="btn ghost" href="{{ url_for('suppliers') }}">清除</a>{% endif %}
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr><th>名称</th><th>联系人</th><th>电话</th><th>地址</th><th>备注</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+    {% for s in rows %}
+      <tr>
+        <td>{{ s['name'] }}</td>
+        <td>{{ s['contact'] or '—' }}</td>
+        <td>{{ s['phone'] or '—' }}</td>
+        <td>{{ s['address'] or '—' }}</td>
+        <td class="muted">{{ s['remark'] or '—' }}</td>
+        <td class="actions">
+          <a class="btn sm" href="{{ url_for('supplier_edit', sid=s['id']) }}">编辑</a>
+          <form class="inline" method="post" action="{{ url_for('supplier_delete', sid=s['id']) }}"
+                onsubmit="return confirm('确认删除该供应商？');">
+            <button class="btn sm danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="empty">暂无供应商，点击右上角「新增供应商」开始。</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
