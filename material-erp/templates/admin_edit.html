@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ '新增记录' if adding else '编辑记录' }} · {{ table_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>🗄️ {{ '新增记录' if adding else '编辑记录' }} · <code>{{ table_name }}</code></h1>
+  <a class="btn ghost" href="{{ url_for('admin_table', table_name=table_name) }}">← 返回</a>
+</div>
+
+<form class="card form" method="post">
+  <div class="grid-2">
+    {% for c in columns %}
+      <label>{{ c['name'] }}
+        {% if c['notnull'] and c['dflt'] is none %}<span class="req">*</span>{% endif %}
+        {% if c['dflt'] is not none and '(' not in c['dflt'] %}<span class="muted">（默认 {{ c['dflt'] }}）</span>{% endif %}
+        <input name="{{ c['name'] }}" value="{{ row.get(c['name'], '') }}">
+      </label>
+    {% endfor %}
+  </div>
+  <div class="form-actions">
+    <button class="btn primary" type="submit">保存</button>
+    <a class="btn ghost" href="{{ url_for('admin_table', table_name=table_name) }}">取消</a>
+  </div>
+</form>
+{% endblock %}

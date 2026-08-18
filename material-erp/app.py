@@ -1,7 +1,7 @@
 import os
 import sqlite3
 
-from flask import Flask, render_template, request, redirect, url_for, flash, g, abort
+from flask import Flask, render_template, request, redirect, url_for, flash, g, abort, session
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "erp.db")
@@ -460,7 +460,7 @@ def admin_table(table_name):
         page = total_pages
     offset = (page - 1) * per_page
     rows = db.execute(
-        f'SELECT * FROM "{table_name}" ORDER BY rowid DESC LIMIT ? OFFSET ?', (per_page, offset)
+        f'SELECT rowid AS _rowid, * FROM "{table_name}" ORDER BY rowid DESC LIMIT ? OFFSET ?', (per_page, offset)
     ).fetchall()
     return render_template(
         "admin_table.html",
@@ -492,6 +492,119 @@ def admin_query():
         return redirect(url_for("admin"))
     query_result = {"sql": sql, "columns": columns, "rows": rows, "truncated": len(rows) == 200}
     return render_template("admin.html", tables=admin_tables(), query_result=query_result)
+
+
+# ---------- 管理员：登录 ----------
+
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = "123456"
+
+ADMIN_ROUTES = {"admin", "admin_table", "admin_query", "admin_add", "admin_edit", "admin_delete"}
+
+
+@app.before_request
+def require_admin_login():
+    if request.endpoint in ADMIN_ROUTES and not session.get("logged_in"):
+        return redirect(url_for("admin_login"))
+
+
+@app.route("/admin/login", methods=["GET", "POST"])
+def admin_login():
+    if request.method == "POST":
+        username = request.form.get("username", "")
+        password = request.form.get("password", "")
+        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+            session["logged_in"] = True
+            flash("登录成功", "success")
+            return redirect(url_for("admin"))
+        flash("用户名或密码错误", "error")
+    return render_template("admin_login.html")
+
+
+@app.route("/admin/logout")
+def admin_logout():
+    session.clear()
+    flash("已退出登录", "success")
+    return redirect(url_for("admin_login"))
+
+
+# ---------- 管理员：直接增删改 ----------
+
+def table_info(db, table_name):
+    """返回 (所有列信息列表, 主键列名列表)。"""
+    cols = []
+    pk_cols = []
+    for r in db.execute(f'PRAGMA table_info("{table_name}")').fetchall():
+        cols.append({
+            "name": r["name"], "type": r["type"], "pk": r["pk"],
+            "notnull": r["notnull"], "dflt": r["dflt_value"],
+        })
+        if r["pk"]:
+            pk_cols.append(r["name"])
+    return cols, pk_cols
+
+
+@app.route("/admin/table/<table_name>/add", methods=["GET", "POST"])
+def admin_add(table_name):
+    db = get_db()
+    if table_name not in get_table_names(db):
+        abort(404)
+    cols, pk_cols = table_info(db, table_name)
+    editable = [c for c in cols if c["name"] not in pk_cols]
+    if request.method == "POST":
+        names, values = [], []
+        for c in editable:
+            val = request.form.get(c["name"], "")
+            if val == "" and c["dflt"] is not None:
+                continue  # 留空且有默认值，交给数据库默认值
+            names.append(c["name"])
+            values.append(val)
+        if names:
+            placeholders = ", ".join("?" for _ in names)
+            cols_sql = ", ".join(f'"{n}"' for n in names)
+            db.execute(f'INSERT INTO "{table_name}" ({cols_sql}) VALUES ({placeholders})', values)
+        else:
+            db.execute(f'INSERT INTO "{table_name}" DEFAULT VALUES')
+        db.commit()
+        flash(f"已在 {table_name} 中新增一条记录", "success")
+        return redirect(url_for("admin_table", table_name=table_name))
+    return render_template("admin_edit.html", table_name=table_name, columns=editable, row={}, adding=True)
+
+
+@app.route("/admin/table/<table_name>/edit/<int:rowid>", methods=["GET", "POST"])
+def admin_edit(table_name, rowid):
+    db = get_db()
+    if table_name not in get_table_names(db):
+        abort(404)
+    cols, pk_cols = table_info(db, table_name)
+    editable = [c for c in cols if c["name"] not in pk_cols]
+    if request.method == "POST":
+        values = [request.form.get(c["name"], "") for c in editable]
+        set_clause = ", ".join(f'"{c["name"]}" = ?' for c in editable)
+        db.execute(f'UPDATE "{table_name}" SET {set_clause} WHERE rowid = ?', values + [rowid])
+        db.commit()
+        flash(f"已更新 {table_name} 中 rowid={rowid} 的记录", "success")
+        return redirect(url_for("admin_table", table_name=table_name))
+    raw = db.execute(f'SELECT * FROM "{table_name}" WHERE rowid = ?', (rowid,)).fetchone()
+    if raw is None:
+        flash("记录不存在", "error")
+        return redirect(url_for("admin_table", table_name=table_name))
+    row = dict(raw)
+    for c in cols:
+        if row.get(c["name"]) is None:
+            row[c["name"]] = ""
+    return render_template("admin_edit.html", table_name=table_name, columns=editable, row=row, adding=False)
+
+
+@app.route("/admin/table/<table_name>/delete/<int:rowid>", methods=["POST"])
+def admin_delete(table_name, rowid):
+    db = get_db()
+    if table_name not in get_table_names(db):
+        abort(404)
+    db.execute(f'DELETE FROM "{table_name}" WHERE rowid = ?', (rowid,))
+    db.commit()
+    flash(f"已删除 {table_name} 中 rowid={rowid} 的记录", "success")
+    return redirect(url_for("admin_table", table_name=table_name))
 
 
 # ---------- 启动 ----------

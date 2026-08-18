@@ -3,7 +3,10 @@
 {% block content %}
 <div class="page-head">
   <h1>🗄️ 表：<code>{{ table_name }}</code></h1>
-  <a class="btn ghost" href="{{ url_for('admin') }}">← 返回</a>
+  <div>
+    <a class="btn primary" href="{{ url_for('admin_add', table_name=table_name) }}">+ 新增记录</a>
+    <a class="btn ghost" href="{{ url_for('admin') }}">← 返回</a>
+  </div>
 </div>
 
 <div class="card">
@@ -12,23 +15,30 @@
     <span class="muted">第 {{ page }} / {{ total_pages }} 页（每页 {{ per_page }} 条）</span>
   </div>
   <table>
-    <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}<th>操作</th></tr></thead>
     <tbody>
     {% for row in rows %}
-      <tr>{% for v in row %}<td class="{{ 'null' if v is none }}">{{ v|cell }}</td>{% endfor %}</tr>
+      <tr>
+        {% for c in columns %}
+          <td class="{{ 'null' if row[c] is none }}">{{ row[c]|cell }}</td>
+        {% endfor %}
+        <td class="actions">
+          <a class="btn sm" href="{{ url_for('admin_edit', table_name=table_name, rowid=row['_rowid']) }}">编辑</a>
+          <form class="inline" method="post" action="{{ url_for('admin_delete', table_name=table_name, rowid=row['_rowid']) }}"
+                onsubmit="return confirm('确认删除该记录？此操作不可撤销。');">
+            <button class="btn sm danger" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
     {% else %}
-      <tr><td colspan="{{ columns|length }}" class="empty">该表暂无数据。</td></tr>
+      <tr><td colspan="{{ columns|length + 1 }}" class="empty">该表暂无数据。</td></tr>
     {% endfor %}
     </tbody>
   </table>
   <div class="pager">
-    {% if page > 1 %}
-      <a class="btn sm" href="{{ url_for('admin_table', table_name=table_name, page=page-1) }}">上一页</a>
-    {% endif %}
+    {% if page > 1 %}<a class="btn sm" href="{{ url_for('admin_table', table_name=table_name, page=page-1) }}">上一页</a>{% endif %}
     <span class="muted">{{ page }} / {{ total_pages }}</span>
-    {% if page < total_pages %}
-      <a class="btn sm" href="{{ url_for('admin_table', table_name=table_name, page=page+1) }}">下一页</a>
-    {% endif %}
+    {% if page < total_pages %}<a class="btn sm" href="{{ url_for('admin_table', table_name=table_name, page=page+1) }}">下一页</a>{% endif %}
   </div>
 </div>
 {% endblock %}
